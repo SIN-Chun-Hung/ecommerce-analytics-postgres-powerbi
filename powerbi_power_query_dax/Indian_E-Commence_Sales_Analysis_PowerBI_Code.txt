@@ -1,0 +1,62 @@
+AOV = DIVIDE([Total_GMV], DISTINCTCOUNT(fact_salestbl[order_id]), BLANK())
+
+Average Rating = AVERAGE(fact_salestbl[rating])
+
+Avg_Delivery_Days = 
+AVERAGEX (
+    FILTER(fact_salestbl, NOT(ISBLANK(fact_salestbl[delivery_days]))),
+    fact_salestbl[delivery_days]
+)
+
+Cancellation Rate = 
+DIVIDE(
+    CALCULATE(
+            COUNTROWS(fact_salestbl), 
+            fact_salestbl[order_status] IN {"Cancelled", "Processing"}
+            ),
+    COUNTROWS(fact_salestbl), 
+    0
+    )
+
+Discount_Penetration_Rate = 
+DIVIDE(
+    SUM(fact_salestbl[coupon_discount]), 
+    SUM(fact_salestbl[order_value]), 
+    0
+    )
+
+GMV_Last_Month = 
+CALCULATE(
+    [Total_GMV], 
+    DATEADD(dim_datestbl[Date], -1, MONTH)
+    )
+
+GMV_MoM_Growth = 
+DIVIDE([Total_GMV] - [GMV_Last_Month],
+        [GMV_Last_Month],
+        BLANK())
+
+GMV_Rolling_30D_AVG = 
+VAR LastSalesDate = MAX(fact_salestbl[order_date])
+RETURN
+IF(
+    NOT(ISBLANK(LastSalesDate)), 
+    AVERAGEX(
+        DATESINPERIOD(dim_datestbl[Date], LastSalesDate, -30, DAY),
+        [Total_GMV]
+    ),
+    BLANK()
+    )
+
+Shipping_Cost_Ratio = 
+DIVIDE (
+    SUM(fact_salestbl[shipping_cost]),
+    SUM(fact_salestbl[total_amount]),
+    0
+)
+
+Total_GMV = SUM(fact_salestbl[total_amount])
+
+Total_number_of_orders = 
+COUNT(fact_salestbl[order_id])
+
